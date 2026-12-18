@@ -31,6 +31,7 @@ class Planner:
     """One check per fact. Freeze the engine while planning. Replan after each outcome."""
     def __init__(self, engine, checks, weights=None):
         self.engine = engine
+        self._generation = engine.generation
         self.checks = {}
         for check in checks:
             if check.fact in self.checks:
@@ -69,12 +70,18 @@ class Planner:
         return self.memo[pair]
 
     def utility(self, chosen):
+        if self.engine.generation != self._generation:
+            raise ValueError("rebuild planner after evidence changes")
         return sum(self._utility(k, chosen) for k in sorted(self.relevant))
 
     def solve(self, budget, *, latency=None, capacity=None, exact=False, cost_only=False):
-        if budget < 0 or (latency is not None and latency < 0) or any(
-                x < 0 for x in (capacity or {}).values()):
-            raise ValueError("negative budget")
+        if self.engine.generation != self._generation:
+            raise ValueError("rebuild planner after evidence changes")
+        limits = [budget, *(capacity or {}).values()]
+        if latency is not None:
+            limits.append(latency)
+        if any(type(x) is not int or x < 0 for x in limits):
+            raise ValueError("budgets must be nonnegative integers")
         candidates = sorted(self.by_fact)
 
         def feasible(items):

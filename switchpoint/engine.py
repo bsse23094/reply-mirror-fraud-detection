@@ -109,6 +109,7 @@ class Engine:
 
     def __init__(self, policies, values):
         _validate(values)
+        self.generation = 0
         self.values = dict(values)
         self.policies = policies
         self._nodes = [None, None]
@@ -173,6 +174,7 @@ class Engine:
     def update(self, changes):
         """Apply an atomic batch in child-before-parent rank buckets."""
         _validate(changes)
+        self.generation += 1
         pending = [set() for _ in range(WIDTH + 1)]
         dirty = []
         for name, value in changes.items():

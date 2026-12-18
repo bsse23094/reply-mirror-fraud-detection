@@ -31,9 +31,9 @@ def portfolio(n=4096, seed=23094):
     return History(policies, at=1, batches=(tuple(evidence),))
 
 
-def recommend(history):
+def recommend(history, weights=None):
     planner = Planner(history.engine, [Check(f"payee/{g:02}", cost=3, latency=5)
-                                       for g in range(16)])
+                                       for g in range(16)], weights)
     answer = planner.solve(3)
     if not answer["facts"]:
         return None
@@ -74,7 +74,15 @@ def outages(h, sources, weights=None):
             changed = delta["changed"]
             lost[combo] = changed
             extra = changed - set().union(*(lost[(s,)] for s in combo))
+            # Best single independent payee confirmation after a simulated outage.
+            # Limit to newly unresolved cases, so pre-existing reviews earn no credit.
+            checks = [Check(fact) for fact in changes if fact.startswith("payee/")
+                      and changes[fact] is None]
+            planner = Planner(branch, checks, {k: (weights or {}).get(k, 1) if k in changed
+                                                else 0 for k in branch.affected(changes)})
+            recovery = planner.solve(1)
             results.append(dict(sources=combo, affected=len(h.engine.affected(changes)),
+                                recovery=recovery["facts"], expected_weight=recovery["expected"],
                                 changed=len(changed), extra=len(extra),
                                 weight=sum((weights or {}).get(k, 1) for k in sorted(changed))))
     return sorted(results, key=lambda r: -r["weight"])

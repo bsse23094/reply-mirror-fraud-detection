@@ -302,7 +302,7 @@ function showReceipt(info) {
   }
   if (info.provenance.some(e => e.source === "Investigator")) links.append(node("span","Investigator"));
   const gate = node("div");
-  gate.append(node("span",payee), node("span","No device alert"));
+  gate.append(node("span",payee), node("span","Requires no alert"));
   chain.append(links, node("b", "\u2192"), gate, node("b","AND"), node("strong", labels[r.action]));
   target.replaceChildren(status, chain, facts);
   for (const [label,list] of [["Minimum sufficient facts",r.support],["Smallest invalidating set",r.cut],

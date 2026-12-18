@@ -1,0 +1,84 @@
+[
+  {
+    "n": 100000,
+    "seed": 23094,
+    "references": 1000000,
+    "nodes": 100129,
+    "build_ms": 1063.2996,
+    "updates": {
+      "local": {
+        "samples": 101,
+        "ms": [
+          0.0045,
+          0.006,
+          0.0067
+        ],
+        "affected": 1,
+        "changed": 1,
+        "visited": 1
+      },
+      "group": {
+        "samples": 1,
+        "ms": [
+          2.1525
+        ],
+        "affected": 1563,
+        "changed": 1409,
+        "visited": 1410
+      },
+      "global": {
+        "samples": 1,
+        "ms": [
+          92.8635
+        ],
+        "affected": 100000,
+        "changed": 88601,
+        "visited": 88730
+      }
+    },
+    "oracle_ms": 527.9352,
+    "endpoint_equal": true,
+    "peak_mib": 143
+  },
+  {
+    "n": 1000000,
+    "seed": 23094,
+    "references": 10000000,
+    "nodes": 1000129,
+    "build_ms": 12277.0487,
+    "updates": {
+      "local": {
+        "samples": 101,
+        "ms": [
+          0.0056,
+          0.008,
+          0.0102
+        ],
+        "affected": 1,
+        "changed": 1,
+        "visited": 1
+      },
+      "group": {
+        "samples": 1,
+        "ms": [
+          36.3529
+        ],
+        "affected": 15625,
+        "changed": 14038,
+        "visited": 14039
+      },
+      "global": {
+        "samples": 1,
+        "ms": [
+          1621.2415
+        ],
+        "affected": 1000000,
+        "changed": 886088,
+        "visited": 886217
+      }
+    },
+    "oracle_ms": 5808.735,
+    "endpoint_equal": true,
+    "peak_mib": 1026
+  }
+]

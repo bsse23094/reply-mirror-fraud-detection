@@ -94,6 +94,16 @@ class AcquisitionTests(TestCase):
                        dict(budget=2, capacity={"human": 1})]:
             self.assertEqual(p.solve(exact=True, **limits)["facts"], [])
 
+    def test_stale_planner_and_invalid_capacity(self):
+        engine = Engine({"D": "x"}, {})
+        planner = Planner(engine, [Check("x")])
+        self.assertEqual(planner.solve(1)["facts"], ["x"])
+        with self.assertRaises(ValueError):
+            planner.solve(float("nan"))
+        engine.update({"x": True})
+        with self.assertRaises(ValueError):
+            planner.solve(1)
+
     def test_asymmetric_outcomes(self):
         p = Planner(Engine({"D": ("and", "x", "y")}, {}), [Check("x", positive=.2)])
         self.assertAlmostEqual(p.solve(1)["expected"], .72)

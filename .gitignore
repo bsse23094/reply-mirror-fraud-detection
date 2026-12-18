@@ -33,3 +33,5 @@ Thumbs.db
 .idea/
 output/receipts.jsonl
 output/receipts.tmp
+output/*.sp
+output/*.json

@@ -157,6 +157,12 @@ class History:
                                  start=self.at if start is None else start, replaces=key)
                            for i, key in enumerate(ids))
 
+    def counterfactual(self, assumptions):
+        """Return changed actions only. No hypothetical events enter the journal."""
+        twin = self.engine.fork()
+        changes = twin.update(assumptions)
+        return {k: (self.engine.actions[k], twin.actions[k]) for k in changes["changed"]}
+
     def refs(self, key):
         return {f: sorted(self.live.get(f, ())) for f in names(self.policies[key])}
 

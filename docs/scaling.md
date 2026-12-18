@@ -2,11 +2,29 @@
 
 One local edit at a million decisions touched one node. Both sharing settings stayed below 0.025 ms for every measured sparse update. A global withdrawal changed hundreds of thousands of actions and took longer than a scan of the same compiled graph. The sparse result depends on bounded fan-out. It is not a latency guarantee for a source outage.
 
-The million-decision workload contained three million syntactic evidence references. It did not exercise ten million edges or a million complete histories. The high-sharing graph had 1,000,032 nonterminal nodes against 3,000,000 with independent backup facts. Build times were at least 8.23 and 15.50 seconds respectively. The graph fits on this machine at this width. More complex policies can consume substantially more space.
+The main million-decision workload contained three million syntactic evidence references. A separate experiment below reaches ten million references. Neither experiment materializes a million complete histories. The high-sharing graph had 1,000,032 nonterminal nodes against 3,000,000 with independent backup facts. The lower observed build times were 8.23 and 15.50 seconds respectively. The graph fits on this machine at this width. More complex policies can consume substantially more space.
 
 A practical next experiment would choose between scanning and incremental evaluation based on estimated fan-out. The crossover needs an equivalent scan that also identifies affected and changed decisions. Using the raw scan times as an automatic switching threshold would understate that work.
 
-## Measured results
+![Median local updates, global updates and compiled scans at four scales](scaling.png)
+
+Regenerate the optional chart with `python docs/scaling_plot.py` if Matplotlib is installed. The benchmarks themselves use only Python's standard library.
+
+## Stress test with ten facts per decision
+
+Run `python -m switchpoint.wide` for the [separate wide-policy experiment](wide.json), seeded with 23094. Each policy requires its own local check and a conjunction of nine shared checks. Sixty-four cohorts share increasingly large suffixes. Every local check starts with a 90% probability of passing. All shared checks start true. One group-specific withdrawal occurs before the global withdrawal.
+
+At one million decisions, the benchmark counted ten million reverse postings across 1,000,129 compiled nodes. Build time was 12.277 seconds and peak working set was 1,026 MiB. This exercises a favorable sharing pattern. Ten million unique observations would have different memory costs.
+
+| Edit | Affected | Changed | Nodes evaluated | Time (ms) |
+|---|---:|---:|---:|---:|
+| Flip one local check | 1 | 1 | 1 | 0.0056 / 0.0080 / 0.0102 |
+| Withdraw one cohort check | 15,625 | 14,038 | 14,039 | 36.353 |
+| Withdraw global check | 1,000,000 | 886,088 | 886,217 | 1,621.242 |
+
+Local times show p50/p95/p99 over 101 measured flips after one warmup. Each withdrawal is a single observation. The final actions matched a full independent evaluation taking 5,808.735 ms. The stress test runs a 100,000-decision pilot first, using the same memory guard as the main experiment.
+
+## Measured results for three facts per decision
 
 Windows with Python 3.11.9. Raw run data are in [scaling.jsonl](scaling.jsonl). All times are milliseconds unless marked otherwise.
 
