@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -8,91 +8,116 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 27h6c7 0 10-18 17-18h7M3 9h6c3 0 5 3 7 6m4 6c2 3 3 6 6 6h7" stroke="currentColor" stroke-width="3.5" fill="none"/><path d="M27 4l6 5-6 5" stroke="currentColor" stroke-width="3.5" fill="none"/></svg>
-      Switchpoint
+  <header class="masthead">
+    <div class="wrap row">
+      <span class="brand">Switchpoint</span>
+      <span class="environment">Simulation</span>
+      <span class="spacer"></span>
+      <button id="help" class="text-button">How it works</button>
+      <button id="reset">Reset demo</button>
     </div>
-    <h1>Decision Time Machine</h1>
-    <span class="spacer"></span>
-    <span class="tag">Synthetic portfolio</span>
-    <button class="quiet" id="help">Guide</button>
-    <button id="reset"><span aria-hidden="true">↺</span> Reset</button>
   </header>
-  <div id="error" role="alert" hidden></div>
-  <main id="work" aria-busy="true">
-    <section class="history">
-      <div class="row">
-        <h2>Timeline</h2>
-        <span class="code" id="revision"></span>
+  <main id="work" class="wrap" aria-busy="true">
+    <div id="error" role="alert" hidden></div>
+    <div class="intro">
+      <h1>Decision Time Machine</h1>
+      <p>Withdraw an evidence source and see which payment decisions still hold, which need review, and what to investigate next.</p>
+    </div>
+
+    <section class="history" aria-labelledby="timeline-title">
+      <div class="row timeline-head">
+        <h2 id="timeline-title">Timeline</h2>
         <span class="spacer"></span>
-        <button id="previous" class="quiet">↶ Rewind</button>
-        <select id="compare-to" aria-label="Compare current timeline with"></select>
+        <button id="previous">← Rewind</button>
+        <select id="compare-to" aria-label="Compare with revision"></select>
         <button id="compare">Compare</button>
       </div>
-      <div class="track" id="track" aria-label="Select a past state to start a branch"></div>
-      <div class="hint" id="hint">Loading the decision graph…</div>
+      <div class="track" id="track" aria-label="Choose a revision"></div>
+      <p id="hint" class="muted"></p>
     </section>
-    <article>
-      <section class="sources">
-        <h2>Evidence sources</h2>
-        <p class="sub">Select a source to trace its dependencies.</p>
+
+    <div class="workspace">
+      <section class="sources" aria-labelledby="sources-title">
+        <h2 id="sources-title">Evidence sources</h2>
+        <p class="muted">Withdraw a source to test what depends on it. Select its name to trace linked decisions.</p>
         <div id="sources"></div>
-        <h3>Shared decisions</h3>
-        <div id="overlaps"></div>
-        <div class="tip" id="focus"></div>
+        <details class="shared">
+          <summary>Where sources overlap</summary>
+          <div id="overlaps"></div>
+          <p class="muted" id="focus"></p>
+        </details>
       </section>
-      <section class="portfolio">
-        <div class="row">
-          <h2>Decisions <span id="total"></span></h2>
-          <div class="seg">
-            <button id="actions" aria-pressed="true">Actions</button>
-            <button id="impact" aria-pressed="false">Impact</button>
+      <section class="outcome" aria-labelledby="outcome-title">
+        <div class="row outcome-head">
+          <h2 id="outcome-title" tabindex="-1">Portfolio at a glance</h2>
+          <span class="revision" id="revision"></span>
+        </div>
+        <div id="summary" aria-live="polite"></div>
+        <div class="inspect">
+          <div class="row inspect-head">
+            <h3>Decision explorer</h3>
+            <button id="toggle-map" aria-expanded="false" aria-controls="map-content">Show map</button>
+          </div>
+          <div class="selection row">
+            <form id="lookup">
+              <label for="id">Decision ID</label>
+              <div class="id-field"><span aria-hidden="true">D</span><input type="number" id="id" min="0" value="0" required></div>
+              <button type="submit">Inspect decision</button>
+            </form>
+            <span id="selected" aria-live="polite"></span>
+          </div>
+          <div id="samples" class="samples"></div>
+          <div id="map-content" hidden>
+            <p id="map-filter" class="muted" hidden></p>
+            <div class="seg row" aria-label="Map view">
+              <button id="actions" aria-pressed="true">Current actions</button>
+              <button id="impact" aria-pressed="false">Impact</button>
+            </div>
+            <div id="legend"></div>
+            <div class="matrix">
+              <canvas id="map" tabindex="0" role="button" aria-label="Decision map. Use arrow keys to select a decision, then Enter to inspect it."></canvas>
+              <div id="tooltip" hidden></div>
+            </div>
           </div>
         </div>
-        <div id="legend"></div>
-        <div class="matrix">
-          <canvas id="map" tabindex="0" role="button" aria-label="Decision map. Use arrow keys to select, Enter to verify a receipt."></canvas>
-          <div id="tooltip" hidden></div>
-        </div>
-        <div class="row inspect">
-          <form id="lookup">
-            <label for="id">Decision D</label><input type="number" id="id" min="0" value="0" required>
-            <button type="submit">Verify receipt ↗</button>
-          </form>
-          <span id="selected" class="code"></span>
-        </div>
       </section>
-      <aside>
-        <section class="delta">
-          <h2>Update impact</h2>
-          <div id="summary" aria-live="polite"></div>
+
+      <section class="next" aria-labelledby="next-title">
+        <h2 id="next-title">Next investigation</h2>
+        <div id="plan" aria-live="polite"></div>
+        <button id="optimize" class="primary">Find shared evidence</button>
+      </section>
+
+      <section class="execution" aria-labelledby="execution-title">
+        <div class="row outcome-head">
+          <h2 id="execution-title">Engine execution</h2>
           <button id="replay">Run full recomputation</button>
-          <p id="replayed" aria-live="polite" class="sub"></p>
-        </section>
-        <section class="next">
-          <h2>Next investigation</h2>
-          <div id="plan" aria-live="polite"></div>
-          <button id="optimize" class="primary">Find shared evidence →</button>
-        </section>
-      </aside>
-    </article>
-    <footer><span id="status" role="status"></span><span>Local engine · simulated evidence</span></footer>
+        </div>
+        <div id="execution"></div>
+        <p id="replayed" role="status"></p>
+      </section>
+    </div>
+    <footer id="status" role="status"></footer>
   </main>
-  <dialog id="receipt">
-    <div class="row"><h2 id="proof-title"></h2><button data-close>Close ×</button></div>
+
+  <dialog id="receipt" aria-labelledby="proof-title">
+    <div class="row dialog-head"><h2 id="proof-title"></h2><button data-close>Close</button></div>
     <div id="proof"></div>
   </dialog>
-  <dialog id="guide">
-    <div class="row"><h2>Explore the portfolio</h2><button data-close>Close ×</button></div>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="row dialog-head"><h2 id="guide-title">How to explore</h2><button data-close>Close</button></div>
     <ol>
-      <li>Withdraw Atlas. In <strong>Impact</strong>, see which actions changed and which still have enough evidence.</li>
-      <li>Withdraw Beacon to test a second outage. Choose <strong>Find shared evidence</strong> and simulate a verification result.</li>
-      <li>Pick any timeline entry. A new edit creates a branch from that entry. Compare two entries to see differing actions.</li>
-      <li>Click a cell or enter a decision number. The verifier checks the receipt against the recorded facts and policy. It cannot establish whether the facts are true.</li>
-      <li>Run full recomputation to check every action against the reference evaluator.</li>
+      <li>Withdraw Atlas, then Beacon. Compare decisions that change with releases that keep their backup evidence.</li>
+      <li>Find shared evidence to see which single check could resolve the most reviews. Simulate a result.</li>
+      <li>Rewind and simulate a different result. Use Compare to see which decisions differ between branches.</li>
+      <li>Inspect a decision to see its observed facts, what could change it, and the independent policy check.</li>
+      <li>Run full recomputation to compare every action with the reference evaluator.</li>
     </ol>
-    <p>Green indicates release, rose indicates hold and gold indicates review in Actions. In Impact, gold identifies changes, blue marks affected decisions with stable actions, and gray indicates unaffected decisions.</p>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <div class="row dialog-head"><h2 id="reset-title">Reset this simulation?</h2></div>
+    <p>This clears the current timeline and starts with all evidence sources available.</p>
+    <div class="row dialog-actions"><button data-close>Cancel</button><button id="confirm-reset" class="primary">Reset timeline</button></div>
   </dialog>
 </body>
 </html>

@@ -16,11 +16,11 @@ Open [127.0.0.1:8765](http://127.0.0.1:8765/). Stop with Ctrl+C. Use `--port 876
 
 ## 90 seconds at the controls
 
-1. **0-15 s** Select Atlas to trace its dependencies, then withdraw it. Of 1,040 linked decisions, 236 change. Blue marks stable actions, including device holds and releases with surviving evidence. Select a cell to see its justification.
+1. **0-15 s** Select Atlas to trace its dependencies, then withdraw it. Of 1,040 linked decisions, 236 change. Use the decision shortcuts to inspect a new review or a release with backup evidence. Show the map to see the entire portfolio.
 2. **15-30 s** Withdraw Beacon. Another 1,206 actions change. Some depended on either provider remaining available. Run full recomputation to check the entire current action map.
 3. **30-50 s** Choose **Find shared evidence**. Six unresolved payee facts account for 1,442 reviews. The best single check covers 262 of them. Its expected yield is 235.8 with a 10% chance of no answer.
-4. **50-65 s** Simulate **Positive**. Inspect D27 and verify its receipt. The new evidence resolves 262 reviews and the graph evaluates 263 of 4,112 nodes.
-5. **65-90 s** Rewind to R2, find shared evidence again, and choose **Negative**. Compare R4 with R3. The same 262 cases now go to hold. Try **Inconclusive** on another branch. It resolves none.
+4. **50-65 s** Simulate **Confirmed**. Inspect D27 and verify its receipt. The new evidence resolves 262 reviews and the graph evaluates 263 of 4,112 nodes.
+5. **65-90 s** Rewind to R2, find shared evidence again, and choose **Rejected**. Compare R4 with R3. The same 262 cases now go to hold. Try **Inconclusive** on another branch. It resolves none.
 
 ## How it works
 

@@ -1,6 +1,6 @@
 # Ten-minute engineering walkthrough
 
-**0:00-1:30** Run the [recruiter sequence](../README.md#90-seconds-at-the-controls). Ask the audience to predict the second withdrawal. Switch the map from Impact to Actions. Explain why a stable hold and a release backed by another provider have different reasons for surviving.
+**0:00-1:30** Run the [recruiter sequence](../README.md#90-seconds-at-the-controls). Ask the audience to predict the second withdrawal. Open the map and switch from Impact to Current actions. Explain why a stable hold and a release backed by another provider have different reasons for surviving.
 
 **1:30-2:30** Open [domains.py](../switchpoint/domains.py). Each payee has one logical clearance with one or more providers. A local alert defeats clearance. Point out that 483 decisions lose support only under the joint outage. Run `python -m switchpoint outages`. Compare Registry with Cedar plus Delta. Distinguish origin failure from independent provider failures.
 

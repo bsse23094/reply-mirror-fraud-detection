@@ -2,10 +2,10 @@
 
 const $ = id => document.getElementById(id);
 const number = n => n.toLocaleString("en-US", {maximumFractionDigits: 2});
-const labels = {pass:"Release", review:"Review", fail:"Hold", changed:"Changed",
-  stable:"Stable support", outside:"Outside", same:"Same", different:"Different"};
-const colors = {pass:"#54caa2", review:"#ffc271", fail:"#ff819a", changed:"#ffc271",
-  stable:"#80baff", outside:"#3b4858", same:"#3b4858", different:"#ffc271"};
+const labels = {pass:"Release", review:"Review", fail:"Hold", changed:"Changed action",
+  stable:"Linked, same action", outside:"Unlinked", same:"Same action", different:"Different action"};
+const colors = {pass:"#62856f", review:"#ae782b", fail:"#a64d43", changed:"#a46e25",
+  stable:"#506e8d", outside:"#cdd4c9", same:"#cdd4c9", different:"#a46e25"};
 let state, busy = false, mode = "actions", focus = null, selected = 0;
 let changed, affected, comparison, highlighted, geometry;
 const canvas = $("map");
@@ -39,6 +39,7 @@ async function request(op, args = {}) {
     } : {cache:"no-store"});
     const data = await res.json();
     if (!res.ok || data.error) throw new Error(data.error || res.statusText);
+    if (["verify", "replay", "optimize"].includes(op)) data.comparison = state.comparison;
     state = data;
     changed = new Set(state.changed);
     affected = new Set(state.affected);
@@ -53,10 +54,16 @@ async function request(op, args = {}) {
     render();
     $("status").textContent = "Ready · revision " + state.current;
     if (op === "verify") showReceipt(state.proof);
+    else if (op === "withdraw" || op === "compare" || op === "investigate") {
+      $("outcome-title").focus({preventScroll:true});
+      $("outcome-title").scrollIntoView({block:"nearest"});
+    } else if (op === "optimize") {
+      $("plan").querySelector("button")?.focus();
+    }
   } catch (err) {
     $("error").textContent = "Request failed. " + err.message;
     $("error").hidden = false;
-    $("status").textContent = "Check the local server.";
+    $("status").textContent = "Unable to display the requested state.";
   } finally {
     busy = false;
     $("work").setAttribute("aria-busy", "false");
@@ -75,7 +82,10 @@ function timeline() {
   let active;
   for (const t of timeline) {
     const branch = t.parent != null && t.parent !== t.index - 1;
-    if (t.parent != null) track.append(node("span", branch ? "↳ R" + t.parent + " →" : "→", "edge"));
+    if (t.parent != null) {
+      const edge = node("span", branch ? "From R" + t.parent : "→", "edge");
+      track.append(edge);
+    }
     const item = button(t.label, () => request("rewind", {index:t.index}), "step" + (branch ? " branch" : ""));
     item.prepend(node("b", "R" + t.index));
     item.setAttribute("aria-current", t.index === current);
@@ -91,12 +101,10 @@ function timeline() {
   $("compare").disabled = select.disabled = select.options.length === 0;
   if (comparison) select.value = comparison.index;
   else if (step.parent != null) select.value = step.parent;
-  let tip = "Withdraw Atlas to see how one source affects the portfolio.";
-  if (comparison) tip = "R" + current + " vs R" + comparison.index + " · " +
-    number(comparison.changed.length) + " decisions differ. The impact view highlights those actions.";
-  else if (current !== timeline.at(-1).index) tip = "Viewing a past state. Your next edit will branch from R" + current + ".";
+  let tip = "";
+  if (current !== timeline.at(-1).index) tip = "Viewing a past state. Your next edit will branch from R" + current + ".";
   else if (state.plan) tip = "Simulate an investigation result, then rewind to try a different outcome.";
-  else if (current) tip = "Try a second withdrawal or find shared evidence. Select an earlier revision to branch.";
+
   $("hint").textContent = tip;
 }
 
@@ -109,7 +117,7 @@ function sources() {
     const trace = button(s.name, () => {
       focus = focus === s.name ? null : s.name;
       sources();
-      paint();
+      toggleMap(true);
       container.querySelectorAll(".name")[state.sources.indexOf(s)].focus({preventScroll:true});
     }, "name");
     trace.setAttribute("aria-pressed", s.name === focus);
@@ -117,12 +125,10 @@ function sources() {
     const take = button(s.active ? "Withdraw" : "Withdrawn",
       () => request("withdraw", {source:s.name}), "withdraw");
     take.disabled = !s.active;
+    if (s.name === "Atlas" && state.current === 0 && s.active) take.classList.add("primary");
     take.setAttribute("aria-label", take.textContent + " " + s.name);
     row.append(trace,take);
-    const bar = node("div",null,"bar"), fill = node("i");
-    fill.style.width = 100 * s.count / state.total + "%";
-    bar.append(fill);
-    item.append(row,node("span",number(s.count) + " linked decisions","code"),bar);
+    item.append(row,node("span",number(s.count) + " linked decisions","code"));
     container.append(item);
   }
   const links = state.sources.map(s => new Set(s.indices));
@@ -140,7 +146,7 @@ function sources() {
       const link = button(pair, () => {
         focus = focus === pair ? null : pair;
         sources();
-        paint();
+        toggleMap(true);
         [...overlaps.children].find(el => el.dataset.pair === pair).focus({preventScroll:true});
       }, "overlap");
       link.dataset.pair = pair;
@@ -149,51 +155,99 @@ function sources() {
       overlaps.append(link);
     }
   }
-  $("focus").textContent = focus ? focus + " dependencies highlighted. Select again to clear." :
-    "Select a pair to highlight decisions linked to both sources.";
+  $("focus").textContent = "Select a pair to highlight decisions linked to both sources.";
+  $("map-filter").textContent = focus ? "Highlighting " + number(highlighted.size) +
+    " decisions linked to " + focus + "." : "";
+  $("map-filter").hidden = !focus;
+
 }
 
 function summary() {
   const {visited,nodes,elapsed_ms,replay,plan} = state;
   const target = $("summary");
-  target.replaceChildren();
-  if (state.current) {
-    const saved = node("div",null,"saving");
-    saved.append(node("span", (nodes ? 100 * (1 - visited/nodes) : 0).toFixed(1) + "%","big"),
-      "of nodes skipped");
-    const breakdown = [];
-    if (state.timeline[state.current].label.startsWith("Withdraw ")) {
-      const retained = [...affected].filter(i => !changed.has(i) && state.actions[i] === "pass").length;
-      breakdown.push(["Releases with backup", number(retained)]);
-    }
-    target.append(stats([["Potentially affected",number(affected.size)],
-      ["Action unchanged",number(affected.size - changed.size)],
-      ...breakdown, ["Action changed",number(changed.size)]]), saved,
-      stats([["Nodes evaluated",number(visited) + " / " + number(nodes)],
-        ["Update time",elapsed_ms.toFixed(3) + " ms"]]));
-  } else {
-    target.append(node("p", "The starting state has " + number(nodes) +
-      " shared decision nodes. Withdraw a source to measure how much work the engine can skip.","sub"));
+  const actionCounts = {pass:0, review:0, fail:0};
+  for (const action of state.actions) actionCounts[action]++;
+  const step = state.timeline[state.current];
+  const baseline = state.current === 0;
+  const retained = [...affected].filter(i => !changed.has(i) && state.actions[i] === "pass");
+  const metrics = baseline ? Object.entries(actionCounts) : [
+    ["changed", changed.size], ["stable", affected.size-changed.size], ["outside", state.total-affected.size]
+  ];
+  const compare = state.comparison;
+  const rows = compare ? [["different", comparison.size], ["same", state.total-comparison.size]] : metrics;
+  const lead = compare ? number(comparison.size) + " decisions differ" :
+    baseline ? number(state.total) + " payment decisions" :
+    changed.size ? number(changed.size) + " decisions changed" : "No actions changed";
+  const detail = compare ? "Comparing R" + state.current + " with R" + compare.index + ". Each revision keeps its own evidence." :
+    baseline ? "All evidence sources are available. Try withdrawing Atlas." :
+    step.label.startsWith("Withdraw ") ?
+      number(affected.size) + " decisions linked to " + step.label.slice(9) + ". " +
+        number(retained.length) + " releases still have enough evidence." :
+      number(actionCounts.review) + " decisions are still in review.";
+  const bar = node("div",null,"split");
+  bar.setAttribute("aria-hidden","true");
+  const counts = node("div",null,"metrics");
+  for (const [key,count] of rows) {
+    const segment = node("span");
+    segment.style.flexGrow = count;
+    segment.style.background = colors[key];
+    if (count) bar.append(segment);
+    const item = node("div",labels[key],"metric");
+    item.append(node("strong",number(count)));
+    counts.append(item);
   }
-  $("replayed").textContent = replay ? (replay.equal ? "All actions match" : "Action mismatch") +
-    " · full replay " + replay.ms.toFixed(3) + " ms" : "";
+  target.replaceChildren(node("p",lead,"lead"),node("p",detail,"muted"),bar,counts);
+
+  const samples = $("samples");
+  samples.replaceChildren();
+  const addSample = (label, index) => {
+    if (index !== undefined && index >= 0) samples.append(button(label + " \u00b7 D" + index, () => inspect(index)));
+  };
+  if (compare) addSample("Inspect differing decision", compare.changed[0]);
+  else if (baseline) addSample("Example release", state.actions.indexOf("pass"));
+  else {
+    const newlyReviewed = [...changed].find(i => state.actions[i] === "review");
+    addSample(newlyReviewed === undefined ? "Changed decision" : "New review",
+      newlyReviewed ?? state.changed[0]);
+    if (step.label.startsWith("Withdraw ")) addSample("Release with backup", retained[0]);
+  }
+
+  const execution = $("execution");
+  execution.replaceChildren(node("p",baseline ?
+    "The compiled graph shares " + number(nodes) + " policy nodes across the portfolio." :
+    "The incremental engine evaluated " + number(visited) + " of " + number(nodes) + " policy nodes for this update.","muted"));
+  if (!baseline) execution.append(stats([
+    ["Nodes skipped", number(nodes-visited) + " (" + number(100*(1-visited/nodes)) + "%)"],
+    ["Measured update time", elapsed_ms.toFixed(3) + " ms"]
+  ]));
+  $("replayed").textContent = replay ? (replay.equal ? "Reference evaluator matched all " + number(state.total) + " actions" : "Reference evaluator found an action mismatch") +
+    " \u00b7 " + replay.ms.toFixed(3) + " ms" : "";
+
   const next = $("plan");
   next.replaceChildren();
-  $("optimize").hidden = Boolean(plan);
-  const reviews = state.actions.filter(a => a === "review").length;
-  $("optimize").disabled = reviews === 0;
+  $("optimize").hidden = Boolean(plan) || actionCounts.review === 0;
   if (!plan) {
-    next.append(node("p", reviews ? "Find one check that could resolve the most reviews across the portfolio." :
-      "No open reviews. Withdraw a source to create uncertainty.", "sub"));
+    next.append(node("p", actionCounts.review ? number(actionCounts.review) + " open reviews. Find one check that can resolve several at once." :
+      "No open reviews yet. Withdrawing evidence can make a decision uncertain.","muted"));
     return;
   }
-  next.append(node("b",plan.fact),stats([["Linked reviews", number(plan.count)],
-    ["Expected resolutions",number(plan.expected)], ["Cost", number(plan.cost) + " credits"]]),
-    node("p","Simulate verification","sub"));
-  for (const result of ["positive","negative","inconclusive"]) {
-    next.append(button(result[0].toUpperCase()+result.slice(1),
-      () => request("investigate", {fact:plan.fact, result})));
+  next.append(node("p","Verify " + plan.fact,"policy"),stats([
+    ["Reviews this check could resolve", number(plan.count)],
+    ["Expected to resolve", number(plan.expected)],
+    ["Simulated cost", number(plan.cost) + " credits"]
+  ]),node("p","Choose a simulated outcome for the payee check.","muted"));
+  const results = node("div",null,"results");
+  for (const [result,label] of [["positive","Confirmed"],["negative","Rejected"],["inconclusive","Inconclusive"]]) {
+    results.append(button(label, () => request("investigate", {fact:plan.fact, result})));
   }
+  next.append(results);
+}
+
+function toggleMap(open) {
+  $("map-content").hidden = !open;
+  $("toggle-map").setAttribute("aria-expanded",open);
+  $("toggle-map").textContent = open ? "Hide map" : "Show map";
+  if (open) paint();
 }
 
 function category(i) {
@@ -231,17 +285,20 @@ function paint() {
   for (let i = 0; i < state.total; i++) {
     const x = 6 + ((i % columns) + .5) * dx - size/2;
     const y = 6 + (Math.floor(i/columns) + .5) * dy - size/2;
-    ctx.fillStyle = highlighted && !highlighted.has(i) ? "#212a34" : colors[category(i)];
+    ctx.fillStyle = highlighted && !highlighted.has(i) ? "#e0e4dc" : colors[category(i)];
     ctx.fillRect(x,y,size,size);
     if (i === selected) {
-      ctx.strokeStyle = "#fff";
+      ctx.strokeStyle = "#202722";
       ctx.lineWidth = 1.3;
       ctx.strokeRect(x-1,y-1,size+2,size+2);
     }
   }
-  $("id").max = state.total-1;
+  showSelection();
+}
+function showSelection() {
+  $("id").max = state.total - 1;
   $("id").value = selected;
-  $("selected").textContent = labels[state.actions[selected]];
+  $("selected").textContent = "D" + selected + " \u00b7 " + labels[state.actions[selected]];
 }
 function indexAt(e) {
   if (!geometry) return -1;
@@ -284,43 +341,53 @@ function showReceipt(info) {
   const target = $("proof");
   const status = node("p", verified ? "✓ Independently verified" : "Verification failed");
   status.style.color = verified ? "var(--accent)" : "var(--red)";
-  const facts = node("table"), head = node("tr");
-  for (const label of ["Fact","Observed","References"]) head.append(node("th",label));
-  facts.append(head);
+  const facts = node("table"), head = facts.createTHead().insertRow();
+  const body = facts.createTBody();
+  for (const label of ["Fact","Observed","References"]) {
+    const cell = node("th",label);
+    cell.scope = "col";
+    head.append(cell);
+  }
   for (const [key,entry] of Object.entries(r.facts)) {
     const tr = node("tr");
-    for (const value of [key, entry.value ?? "unknown", entry.refs.join(", ") || "—"])
+    for (const value of [key, entry.value ?? "unknown", entry.refs.map(ref => {
+      const evidence = info.provenance.find(e => e.id === ref);
+      return evidence ? ref + " (" + evidence.source + (evidence.origin && evidence.origin !== evidence.source ? " via " + evidence.origin : "") + ")" : ref;
+    }).join(", ") || "No active evidence"])
       tr.append(node("td",String(value)));
-    facts.append(tr);
+    body.append(tr);
   }
-  const chain = node("div", null, "chain");
-  const sources = state.sources.filter(s => s.indices.includes(Number(r.id.slice(1))));
-  const payee = Object.keys(r.facts).find(k => k.startsWith("payee/"));
-  const links = node("div");
-  for (const s of sources) {
-    links.append(node("span", s.name + (s.active ? "" : " (off)"), s.active ? "" : "lost"));
-  }
-  if (info.provenance.some(e => e.source === "Investigator")) links.append(node("span","Investigator"));
-  const gate = node("div");
-  gate.append(node("span",payee), node("span","Requires no alert"));
-  chain.append(links, node("b", "\u2192"), gate, node("b","AND"), node("strong", labels[r.action]));
-  target.replaceChildren(status, chain, facts);
-  for (const [label,list] of [["Minimum sufficient facts",r.support],["Smallest invalidating set",r.cut],
-    ["Pivotal unknowns",r.pivotal],["Possible actions",info.alternatives.map(a => labels[a])]]) {
+  const policy = node("p","Release requires a verified payee and no device alert.","policy");
+  target.replaceChildren(status, policy, facts);
+  const explanations = [
+    ["Enough to justify this action",r.support],
+    ["Smallest set of facts whose removal could change it",r.cut],
+    ["Unknowns that can change the action",r.pivotal],
+    ["Actions still possible",info.alternatives.map(a => labels[a])]
+  ];
+  for (const [label,list] of explanations) {
     if (list.length) {
       const line = node("p");
-      line.append(node("strong",label),document.createTextNode(" · " + list.join(", ")));
+      line.append(node("strong",label),node("br"),document.createTextNode(list.join(", ")));
       target.append(line);
     }
   }
-  target.append(node("p","Verification checks the policy and supplied evidence. Source accuracy remains an assumption."));
+  const changes = info.revisions.map(([revision,result]) => "Event batch " + revision + " \u00b7 " + labels[result]);
+  if (changes.length) {
+    const history = node("details");
+    const list = node("ul");
+    for (const change of changes) list.append(node("li",change));
+    history.append(node("summary","Decision history"),list);
+    target.append(history);
+  }
+  target.append(node("p","The independent check verifies the policy against recorded facts. Source accuracy remains an assumption.","muted"));
   const details = node("details");
   details.append(node("summary","Receipt, revisions and provenance"), node("pre",JSON.stringify(info,null,2)));
   target.append(details);
   $("receipt").showModal();
 }
 function render() {
-  $("total").textContent = number(state.total);
+  showSelection();
   timeline();
   sources();
   summary();
@@ -337,5 +404,12 @@ $("help").onclick = () => $("guide").showModal();
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 $("compare").onclick = () => request("compare",{index:Number($("compare-to").value)});
 $("lookup").onsubmit = e => { e.preventDefault(); inspect(Number($("id").value)); };
-for (const key of ["reset","optimize","replay"]) $(key).onclick = () => request(key);
+$("toggle-map").onclick = () => toggleMap($("map-content").hidden);
+$("reset").onclick = () => $("reset-dialog").showModal();
+$("confirm-reset").onclick = () => {
+  $("reset-dialog").close();
+  toggleMap(false);
+  request("reset");
+};
+for (const key of ["optimize","replay"]) $(key).onclick = () => request(key);
 request();
