@@ -71,7 +71,7 @@ class Planner:
     def utility(self, chosen):
         return sum(self._utility(k, chosen) for k in sorted(self.relevant))
 
-    def solve(self, budget, *, latency=None, capacity=None, exact=False):
+    def solve(self, budget, *, latency=None, capacity=None, exact=False, cost_only=False):
         if budget < 0 or (latency is not None and latency < 0) or any(
                 x < 0 for x in (capacity or {}).values()):
             raise ValueError("negative budget")
@@ -96,20 +96,37 @@ class Planner:
                         if value > best + 1e-10:
                             best, selected = value, items
         else:
-            while True:
-                winner, rank = None, (0, 0)
-                for f in candidates:
-                    trial = selected + (f,)
-                    if f in selected or not feasible(trial):
-                        continue
-                    gain = sum(self._utility(k, trial) - self._utility(k, selected)
-                               for k in sorted(self.by_fact[f]))
-                    score = (gain / max(.001, self.checks[f].cost), gain)
-                    if gain > 1e-10 and score > rank:
-                        winner, rank = f, score
-                if winner is None:
-                    break
-                selected += (winner,)
+            def greedy(mode):
+                selected = ()
+                while True:
+                    winner, rank = None, (0, 0)
+                    for f in candidates:
+                        trial = selected + (f,)
+                        if f in selected or not feasible(trial):
+                            continue
+                        gain = sum(self._utility(k, trial) - self._utility(k, selected)
+                                   for k in sorted(self.by_fact[f]))
+                        c = self.checks[f]
+                        price = c.cost
+                        if mode == "balanced":
+                            price = c.cost / max(1, budget)
+                            if latency is not None:
+                                price += c.latency / max(1, latency)
+                            if c.kind in (capacity or {}):
+                                price += 1 / max(1, capacity[c.kind])
+                        elif mode == "gain":
+                            price = 1
+                        score = (gain / max(1e-12, price), gain)
+                        if gain > 1e-10 and score > rank:
+                            winner, rank = f, score
+                    if winner is None:
+                        break
+                    selected += (winner,)
+                return selected
+
+            selected = greedy("cost")
+            if not cost_only:
+                selected = max((selected, greedy("balanced"), greedy("gain")), key=self.utility)
         return dict(facts=list(selected), expected=self.utility(selected),
                     cost=sum(self.checks[f].cost for f in selected),
                     latency=sum(self.checks[f].latency for f in selected))

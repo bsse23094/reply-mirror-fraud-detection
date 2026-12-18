@@ -1,0 +1,98 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decision Time Machine · Switchpoint</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 27h6c7 0 10-18 17-18h7M3 9h6c3 0 5 3 7 6m4 6c2 3 3 6 6 6h7" stroke="currentColor" stroke-width="3.5" fill="none"/><path d="M27 4l6 5-6 5" stroke="currentColor" stroke-width="3.5" fill="none"/></svg>
+      Switchpoint
+    </div>
+    <h1>Decision Time Machine</h1>
+    <span class="spacer"></span>
+    <span class="tag">Synthetic portfolio</span>
+    <button class="quiet" id="help">Guide</button>
+    <button id="reset"><span aria-hidden="true">↺</span> Reset</button>
+  </header>
+  <div id="error" role="alert" hidden></div>
+  <main id="work" aria-busy="true">
+    <section class="history">
+      <div class="row">
+        <h2>Timeline</h2>
+        <span class="code" id="revision"></span>
+        <span class="spacer"></span>
+        <button id="previous" class="quiet">↶ Rewind</button>
+        <select id="compare-to" aria-label="Compare current timeline with"></select>
+        <button id="compare">Compare</button>
+      </div>
+      <div class="track" id="track" aria-label="Select a past state to start a branch"></div>
+      <div class="hint" id="hint">Loading the decision graph…</div>
+    </section>
+    <article>
+      <section class="sources">
+        <h2>Evidence sources</h2>
+        <p class="sub">Select a source to trace its dependencies.</p>
+        <div id="sources"></div>
+        <h3>Shared decisions</h3>
+        <div id="overlaps"></div>
+        <div class="tip" id="focus"></div>
+      </section>
+      <section class="portfolio">
+        <div class="row">
+          <h2>Decisions <span id="total"></span></h2>
+          <div class="seg">
+            <button id="actions" aria-pressed="true">Actions</button>
+            <button id="impact" aria-pressed="false">Impact</button>
+          </div>
+        </div>
+        <div id="legend"></div>
+        <div class="matrix">
+          <canvas id="map" tabindex="0" role="button" aria-label="Decision map. Use arrow keys to select, Enter to verify a receipt."></canvas>
+          <div id="tooltip" hidden></div>
+        </div>
+        <div class="row inspect">
+          <form id="lookup">
+            <label for="id">Decision D</label><input type="number" id="id" min="0" value="0" required>
+            <button type="submit">Verify receipt ↗</button>
+          </form>
+          <span id="selected" class="code"></span>
+        </div>
+      </section>
+      <aside>
+        <section class="delta">
+          <h2>Update impact</h2>
+          <div id="summary" aria-live="polite"></div>
+          <button id="replay">Run full recomputation</button>
+          <p id="replayed" aria-live="polite" class="sub"></p>
+        </section>
+        <section class="next">
+          <h2>Next investigation</h2>
+          <div id="plan" aria-live="polite"></div>
+          <button id="optimize" class="primary">Find shared evidence →</button>
+        </section>
+      </aside>
+    </article>
+    <footer><span id="status" role="status"></span><span>Local engine · simulated evidence</span></footer>
+  </main>
+  <dialog id="receipt">
+    <div class="row"><h2 id="proof-title"></h2><button data-close>Close ×</button></div>
+    <div id="proof"></div>
+  </dialog>
+  <dialog id="guide">
+    <div class="row"><h2>Explore the portfolio</h2><button data-close>Close ×</button></div>
+    <ol>
+      <li>Withdraw Atlas. In <strong>Impact</strong>, see which actions changed and which still have enough evidence.</li>
+      <li>Withdraw Beacon to test a second outage. Choose <strong>Find shared evidence</strong> and simulate a verification result.</li>
+      <li>Pick any timeline entry. A new edit creates a branch from that entry. Compare two entries to see differing actions.</li>
+      <li>Click a cell or enter a decision number. The verifier checks the receipt against the recorded facts and policy. It cannot establish whether the facts are true.</li>
+      <li>Run full recomputation to check every action against the reference evaluator.</li>
+    </ol>
+    <p>Green indicates release, rose indicates hold and gold indicates review in Actions. In Impact, gold identifies changes, blue marks affected decisions with stable actions, and gray indicates unaffected decisions.</p>
+  </dialog>
+</body>
+</html>
