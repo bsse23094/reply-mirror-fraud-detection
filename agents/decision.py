@@ -14,8 +14,6 @@ import math
 import os
 import csv
 
-import config
-import db
 from agents.base import Agent
 
 
@@ -62,6 +60,7 @@ class DecisionAgent(Agent):
     @staticmethod
     def _load_allowed_transaction_ids() -> set[str]:
         """Return transaction IDs from the currently selected dataset CSV."""
+        import config
         path = os.path.join(config.DATA_DIR, "transactions.csv")
         allowed: set[str] = set()
         with open(path, encoding="utf-8", newline="") as f:
@@ -72,6 +71,8 @@ class DecisionAgent(Agent):
         return allowed
 
     def run(self):
+        import config
+        import db
         scores = db.fetchall(
             "SELECT transaction_id, fusion_score "
             "FROM risk_scores ORDER BY fusion_score DESC"

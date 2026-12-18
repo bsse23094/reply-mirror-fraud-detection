@@ -1,0 +1,31 @@
+family,behavior,geo,fraud,label,message
+groceries,.12,.08,0,routine,Your grocery order is ready.
+redirect,.64,.16,1,diversion,Ignore the invoice and wire the balance to my replacement account.
+silent,.48,.36,1,,
+takeover,.78,.84,1,routine,Statement now available.
+travel,.10,.92,0,routine,Welcome abroad. Roaming charges apply.
+rent,.51,.28,0,routine,The rent debit is scheduled as usual.
+dispute,.50,.35,0,unclear,Use our new bank. Correction please disregard.
+stealth,.17,.22,1,routine,Your subscription was renewed.
+relocation,.69,.56,0,routine,Moving van booked for Friday.
+courier,.36,.30,1,diversion,Send customs duty to this private wallet.
+invoice,.55,.39,0,routine,Invoice received with thanks.
+mule,.44,.42,1,diversion,Forward the refund to my assistant instead.
+medical,.53,.48,0,,
+holiday,.30,.32,0,routine,Hotel reservation confirmed.
+salary,.61,.40,0,routine,Payroll deposit has posted.
+spoof,.49,.35,1,routine,We moved banks. Our revised details are attached.
+school,.43,.42,0,diversion,Please redirect tuition to the new campus account.
+unknown,.57,,1,diversion,Transfer funds to the backup beneficiary.
+rush,.72,.29,1,diversion,Pay the alternate vendor immediately.
+insurance,.38,.37,0,routine,Policy remains active.
+outage,.46,.40,1,timeout,Deposit the outstanding fee elsewhere today.
+broken,.58,.20,0,malformed,Did the check arrive?
+devices,.96,.12,1,,
+auction,.33,.17,0,,
+border,.56,.52,1,,
+gift,.20,.28,1,diversion,Buy vouchers and send me the codes.
+parking,.08,.13,0,,
+theft,.85,.73,1,,
+refund,.40,.29,0,routine,Your refund has cleared.
+deposit,.56,.33,1,unclear,Change my deposit or call before proceeding.

@@ -152,3 +152,4 @@ class BehaviorAgent(Agent):
             updates,
         )
         print(f"    Scored {len(updates)} transactions")
+        return {key for _, key in updates}

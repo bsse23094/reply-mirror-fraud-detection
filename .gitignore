@@ -31,3 +31,5 @@ output/*.txt
 Thumbs.db
 .vscode/
 .idea/
+output/receipts.jsonl
+output/receipts.tmp

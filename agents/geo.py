@@ -91,8 +91,9 @@ class GeoAgent(Agent):
             by_user[t["user_biotag"]].append(t)
 
         updates = []
+        observed = set()
         for txn in txns:
-            score = self._score(txn, gps_by_user, city_coords, by_user)
+            score = self._score(txn, gps_by_user, city_coords, by_user, observed)
             updates.append((round(score, 4), txn["transaction_id"]))
 
         db.executemany(
@@ -100,10 +101,11 @@ class GeoAgent(Agent):
             updates,
         )
         print(f"    Geo-scored {len(updates)} transactions")
+        return observed
 
     # ------------------------------------------------------------------ #
 
-    def _score(self, txn: dict, gps_by_user, city_coords, by_user) -> float:
+    def _score(self, txn: dict, gps_by_user, city_coords, by_user, observed=None) -> float:
         biotag   = txn["user_biotag"]
         txn_city = txn.get("location_city") or _extract_city(txn.get("location", ""))
         txn_ts   = _parse_ts(txn["ts"])
@@ -132,6 +134,8 @@ class GeoAgent(Agent):
                     )
                     # Linear: 0 km → 0, MAX_SCORE_KM → 1
                     s = _clamp((dist - MAX_NORMAL_KM) / (MAX_SCORE_KM - MAX_NORMAL_KM))
+                    if observed is not None:
+                        observed.add(txn["transaction_id"])
                     scores.append(s)
 
                     # Quick sanity: if user GPS city matches txn city → reward with 0
@@ -142,6 +146,8 @@ class GeoAgent(Agent):
         user_txns = by_user.get(biotag, [])
         imp_score = self._impossible_travel(txn, txn_city, city_coords, user_txns)
         if imp_score > 0:
+            if observed is not None:
+                observed.add(txn["transaction_id"])
             scores.append(imp_score)
 
         if not scores:

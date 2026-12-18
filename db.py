@@ -6,7 +6,7 @@ import sqlite3
 import hashlib
 import json
 import os
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import config
 
 _USE_PG = bool(config.DATABASE_URL)
@@ -131,7 +131,7 @@ def init():
             cur.execute(PG_SCHEMA)
         conn.commit()
     else:
-        with _sqlite() as conn:
+        with closing(_sqlite()) as conn:
             conn.executescript(SCHEMA)
 
 
