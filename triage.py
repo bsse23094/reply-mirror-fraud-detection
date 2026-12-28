@@ -1,5 +1,6 @@
 """Switchpoint: decide whether interpreting a linked message can change an action."""
 import json
+from math import isfinite
 from http.client import HTTPException
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -16,13 +17,19 @@ def action(score, margin):
     return "review"
 
 
+def _receipt_signal(value):
+    """Represent non-finite observations as JSON null without changing policy input."""
+    return None if isinstance(value, float) and not isfinite(value) else value
+
+
 def decide(case, interpret=None, *, margin=.04, budget=1, mode="candidate"):
     if not 0 <= margin < .5 or mode not in ("candidate", "always", "ungated"):
         raise ValueError("invalid policy")
     b, g = case.get("behavior"), case.get("geo")
     msg = case.get("message")
     receipt = dict(id=case["id"], action="review", calls=0, interpretation=None,
-                   evidence={"behavior": b, "geo": g, "message": case.get("message_id")},
+                   evidence={"behavior": _receipt_signal(b), "geo": _receipt_signal(g),
+                             "message": case.get("message_id")},
                    uncertainty=None, next_check=CHECK)
 
     def finish(reason, result="review", gap=None):

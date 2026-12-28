@@ -78,6 +78,6 @@ def run(budget):
     temp = path.with_suffix(".tmp")
     with temp.open("w", encoding="utf-8") as out:
         for item in receipts(rows, messages, budget, openrouter):
-            print(json.dumps(item), file=out)
+            print(json.dumps(item, allow_nan=False), file=out)
     temp.replace(path)
     print(f"Switchpoint: {len(rows)} receipts in {path}")
